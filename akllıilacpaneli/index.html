@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="İlaç Kutusu">
+  <meta name="theme-color" content="#f2f5f9">
+  <title>Akıllı İlaç Takip ve Kontrol Paneli</title>
+
+  <style>
+    :root {
+      --bg-ust: #f1f5f9;
+      --bg-alt: #e2e8f0;
+      --kart-bg: #ffffff;
+      --yuzey-ikincil: #f8fafc;
+      --metin-ana: #0f172a;
+      --metin-ikincil: #64748b;
+      --kenarlik: #e2e8f0;
+      --mavi: #2563eb;
+      --mavi-acik: #eff6ff;
+      --mavi-kenar: #bfdbfe;
+      --kirmizi: #dc2626;
+      --kirmizi-koyu: #b91c1c;
+      --kirmizi-acik: #fef2f2;
+      --kirmizi-kenar: #fecaca;
+      --yesil: #16a34a;
+      --yesil-koyu: #15803d;
+      --yesil-acik: #f0fdf4;
+      --yesil-kenar: #bbf7d0;
+      --turuncu-acik: #fffbeb;
+      --turuncu-koyu: #b45309;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: linear-gradient(180deg, var(--bg-ust) 0%, var(--bg-alt) 100%);
+      color: var(--metin-ana);
+      padding: calc(18px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+    }
+
+    .konteyner {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .kart {
+      background: var(--kart-bg);
+      width: 100%;
+      padding: 20px 18px;
+      border-radius: 22px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+    }
+
+    /* Üst Başlık ve Bağlantı Rozetleri */
+    .ust-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .rozet-grubu {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .baglanti-rozet {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--metin-ikincil);
+      transition: all 0.25s ease;
+    }
+
+    .baglanti-rozet.cevrimici {
+      background: var(--yesil-acik);
+      color: var(--yesil-koyu);
+    }
+
+    .baglanti-rozet.beklemede {
+      background: var(--turuncu-acik);
+      color: var(--turuncu-koyu);
+    }
+
+    .baglanti-rozet.hata {
+      background: var(--kirmizi-acik);
+      color: var(--kirmizi-koyu);
+    }
+
+    .baglanti-nokta {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .baslik-alan {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .baslik-alan h1 {
+      margin: 0 0 4px 0;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .baslik-alan p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--metin-ikincil);
+    }
+
+    /* Sonraki İlaç Saati ve Kalan Süre Kartı */
+    .sonraki-saat-kutu {
+      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+      border: 1.5px solid var(--mavi-kenar);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .sonraki-sol {
+      text-align: left;
+    }
+
+    .sonraki-etiket {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #1e40af;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .sonraki-saat-deger {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--metin-ana);
+      letter-spacing: -0.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sonraki-not {
+      font-size: 12px;
+      color: var(--metin-ikincil);
+      display: block;
+      margin-top: 1px;
+    }
+
+    .kalan-sure-rozet {
+      background: #ffffff;
+      border: 1px solid var(--mavi-kenar);
+      color: var(--mavi);
+      padding: 8px 12px;
+      border-radius: 12px;
+      text-align: right;
+      min-width: 115px;
+    }
+
+    .kalan-ust {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--metin-ikincil);
+      margin-bottom: 2px;
+    }
+
+    .kalan-deger {
+      font-size: 13.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Alarm Durum Gösterge Kutusu */
+    .durum-kutu {
+      border-radius: 18px;
+      padding: 18px 14px;
+      text-align: center;
+      margin-bottom: 14px;
+      border: 1.5px solid var(--kenarlik);
+      background: var(--yuzey-ikincil);
+      transition: all 0.3s ease;
+    }
+
+    .durum-kutu.aktif {
+      background: var(--kirmizi-acik);
+      border-color: var(--kirmizi-kenar);
+    }
+
+    .durum-ikon-cerceve {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      margin: 0 auto 8px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #e2e8f0;
+      color: #475569;
+      transition: all 0.3s ease;
+    }
+
+    .durum-kutu.aktif .durum-ikon-cerceve {
+      background: #fee2e2;
+      color: var(--kirmizi);
+      animation: nabiz 1.8s infinite;
+    }
+
+    @keyframes nabiz {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); }
+      70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+
+    .durum-ust-yazi {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--metin-ikincil);
+      margin-bottom: 3px;
+    }
+
+    .durum-deger {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .durum-kutu.aktif .durum-deger {
+      color: var(--kirmizi);
+    }
+
+    .durum-kutu.kapali .durum-deger {
+      color: #334155;
+    }
+
+    .durum-aciklama {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--metin-ikincil);
+    }
+
+    /* Kontrol Butonları (.on ve .off korundu) */
+    .buton-grubu {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 360px) {
+      .buton-grubu {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    button.kontrol-btn {
+      width: 100%;
+      min-height: 50px;
+      padding: 12px 14px;
+      font-size: 14.5px;
+      font-weight: 700;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, opacity 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    button.kontrol-btn:active {
+      transform: scale(0.98);
+    }
+
+    button.kontrol-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    button.on {
+      background: linear-gradient(180deg, #ef4444 0%, var(--kirmizi) 100%);
+      box-shadow: 0 6px 14px rgba(220, 38, 38, 0.22);
+    }
+
+    button.off {
+      background: linear-gradient(180deg, #22c55e 0%, var(--yesil) 100%);
+      box-shadow: 0 6px 14px rgba(22, 163, 74, 0.2);
+    }
+
+    /* Bildirim Çubuğu */
+    .bildirim {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .bildirim.goster { display: block; }
+    .bildirim.basari { background: var(--yesil-acik); color: var(--yesil-koyu); border: 1px solid var(--yesil-kenar); }
+    .bildirim.hata { background: var(--kirmizi-acik); color: var(--kirmizi-koyu); border: 1px solid var(--kirmizi-kenar); }
+    .bildirim.bilgi { background: var(--mavi-acik); color: #1d4ed8; border: 1px solid var(--mavi-kenar); }
+
+    /* 2. KART: İlaç Hatırlatma Saatleri Bölümü */
+    .bolum-baslik {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .bolum-baslik h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .saat-dilimi-etiket {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--metin-ikincil);
+      background: #f1f5f9;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .saat-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--yuzey-ikincil);
+      border: 1px solid var(--kenarlik);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .saat-form-ust {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* font-size: 16px iOS Safari otomatik zoom yapmasını engeller */
+    .saat-input {
+      width: 125px;
+      padding: 10px 12px;
+      font-size: 16px;
+      font-weight: 700;
+      border: 1.5px solid var(--kenarlik);
+      border-radius: 11px;
+      background: #ffffff;
+      color: var(--metin-ana);
+      outline: none;
+    }
+
+    .etiket-input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      font-size: 16px;
+      border: 1.5px solid var(--kenarlik);
+      border-radius: 11px;
+      background: #ffffff;
+      color: var(--metin-ana);
+      outline: none;
+    }
+
+    .saat-input:focus, .etiket-input:focus, .api-input:focus {
+      border-color: var(--mavi);
+    }
+
+    .form-aksiyon-satir {
+      display: flex;
+      gap: 8px;
+    }
+
+    .saat-ekle-btn {
+      flex: 1;
+      padding: 11px 14px;
+      font-size: 14.5px;
+      font-weight: 700;
+      border: none;
+      border-radius: 11px;
+      background: var(--mavi);
+      color: #ffffff;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .iptal-btn {
+      display: none;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid var(--kenarlik);
+      border-radius: 11px;
+      background: #ffffff;
+      color: var(--metin-ikincil);
+      cursor: pointer;
+    }
+
+    .iptal-btn.goster {
+      display: inline-block;
+    }
+
+    /* Kayıtlı Saatler Listesi */
+    .saat-listesi {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .saat-satir {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--yuzey-ikincil);
+      border: 1px solid var(--kenarlik);
+    }
+
+    .saat-satir-sol {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .liste-saat-deger {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--metin-ana);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .liste-saat-etiket {
+      font-size: 13px;
+      color: var(--metin-ikincil);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .saat-satir-aksiyonlar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .kucuk-btn {
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 9px;
+      border: 1px solid var(--kenarlik);
+      background: #ffffff;
+      color: var(--metin-ana);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .kucuk-btn.sil {
+      color: var(--kirmizi);
+      border-color: var(--kirmizi-kenar);
+      background: var(--kirmizi-acik);
+    }
+
+    .bos-liste {
+      text-align: center;
+      padding: 18px 12px;
+      font-size: 13px;
+      color: var(--metin-ikincil);
+      background: var(--yuzey-ikincil);
+      border: 1px dashed var(--kenarlik);
+      border-radius: 14px;
+    }
+
+    /* API Güvenlik ve Alt Satır */
+    .guvenlik-baslik {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 2px 0;
+      color: var(--metin-ikincil);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .guvenlik-icerik {
+      display: none;
+      margin-top: 10px;
+    }
+
+    .guvenlik-icerik.acik { display: block; }
+
+    .input-satir {
+      display: flex;
+      gap: 8px;
+    }
+
+    .api-input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      font-size: 16px;
+      border: 1.5px solid var(--kenarlik);
+      border-radius: 10px;
+      outline: none;
+      background: var(--yuzey-ikincil);
+    }
+
+    .kaydet-btn {
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    .alt-bilgi {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--kenarlik);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--metin-ikincil);
+    }
+
+    .yenile-btn {
+      background: none;
+      border: none;
+      color: var(--mavi);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="konteyner">
+    <!-- 1. KART: Alarm Durumu, Sonraki İlaç Saati ve Manuel Kontrol -->
+    <div class="kart">
+      <div class="ust-bar">
+        <div class="rozet-grubu">
+          <span id="sunucuRozet" class="baglanti-rozet">
+            <span class="baglanti-nokta"></span>
+            <span id="sunucuYazi">Sunucu Kontrol...</span>
+          </span>
+          <span id="espRozet" class="baglanti-rozet">
+            <span class="baglanti-nokta"></span>
+            <span id="espYazi">ESP32 Bekleniyor</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="baslik-alan">
+        <h1>Akıllı İlaç Kutusu</h1>
+        <p>Bulut Tabanlı İlaç Hatırlatma ve Takip Paneli</p>
+      </div>
+
+      <!-- Sonraki İlaç Saati ve Kalan Süre -->
+      <div class="sonraki-saat-kutu">
+        <div class="sonraki-sol">
+          <span class="sonraki-etiket">⏰ Sonraki İlaç Saati</span>
+          <span id="sonrakiSaatDeger" class="sonraki-saat-deger">--:--</span>
+          <span id="sonrakiSaatNot" class="sonraki-not">Kayıtlı saat bekleniyor</span>
+        </div>
+        <div class="kalan-sure-rozet">
+          <span class="kalan-ust">Kalan Süre</span>
+          <span id="kalanSureDeger" class="kalan-deger">--</span>
+        </div>
+      </div>
+
+      <!-- Mevcut Alarm Durumu -->
+      <div id="durumKutu" class="durum-kutu kapali">
+        <div class="durum-ikon-cerceve" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+        </div>
+        <div class="durum-ust-yazi">Mevcut Alarm Durumu</div>
+        <strong id="durumYazi" class="durum-deger">{{ durum }}</strong>
+        <p id="durumAciklama" class="durum-aciklama">
+          Şu anda aktif bir ilaç alarmı bulunmuyor.
+        </p>
+      </div>
+
+      <!-- Başlat / Durdur Butonları -->
+      <div class="buton-grubu">
+        <button id="btnOn" class="kontrol-btn on" onclick="komutGonder('on')">
+          <span>🔔</span>
+          <span>Alarmı Başlat (ON)</span>
+        </button>
+        <button id="btnOff" class="kontrol-btn off" onclick="komutGonder('off')">
+          <span>🔕</span>
+          <span>Alarmı Durdur (OFF)</span>
+        </button>
+      </div>
+
+      <div id="bildirimKutusu" class="bildirim" role="status"></div>
+    </div>
+
+    <!-- 2. KART: İlaç Hatırlatma Saatleri Yönetimi -->
+    <div class="kart">
+      <div class="bolum-baslik">
+        <h2>İlaç Hatırlatma Saatleri</h2>
+        <span class="saat-dilimi-etiket">TR • Europe/Istanbul</span>
+      </div>
+
+      <!-- Saat Seçici Ekleme / Düzenleme Formu -->
+      <div class="saat-form">
+        <div class="saat-form-ust">
+          <input id="saatInput" type="time" class="saat-input" value="08:00" required>
+          <input id="etiketInput" type="text" class="etiket-input" maxlength="40" placeholder="İlaç / Öğün adı (örn. Sabah)">
+        </div>
+        <div class="form-aksiyon-satir">
+          <button id="saatKaydetBtn" type="button" class="saat-ekle-btn" onclick="saatFormGonder()">+ İlaç Saati Ekle</button>
+          <button id="duzenlemeIptalBtn" type="button" class="iptal-btn" onclick="duzenlemeyiIptalEt()">İptal</button>
+        </div>
+      </div>
+
+      <!-- Kayıtlı Saatler Listesi -->
+      <div id="saatListesiKapsayici" class="saat-listesi">
+        <div class="bos-liste">İlaç saatleri yükleniyor...</div>
+      </div>
+    </div>
+
+    <!-- 3. KART: Güvenlik Anahtarı ve Senkronizasyon Bilgisi -->
+    <div class="kart" style="padding: 16px 18px;">
+      <button type="button" class="guvenlik-baslik" onclick="guvenlikPanelAcKapat()">
+        <span id="anahtarEtiket">🔒 Bulut Erişim Anahtarı (API Key)</span>
+        <span id="acKapatOk">▼</span>
+      </button>
+      <div id="guvenlikIcerik" class="guvenlik-icerik">
+        <div class="input-satir">
+          <input id="apiKeyInput" type="password" class="api-input" placeholder="Bulut erişim anahtarını girin" autocomplete="off">
+          <button type="button" class="kaydet-btn" onclick="anahtariKaydet()">Kaydet</button>
+        </div>
+      </div>
+
+      <div class="alt-bilgi">
+        <span id="sonGuncelleme">Son kontrol: --:--:--</span>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <a href="/veritabani" class="yenile-btn" style="text-decoration:none;">🗄️ Veritabanı</a>
+          <button type="button" class="yenile-btn" onclick="panelVerisiniGetir(true)">↻ Yenile</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ANAHTAR_STORAGE_KEY = 'akilli_ilac_api_key';
+    const onizlemeModu = window.location.protocol === 'file:';
+    let islemSuruyor = false;
+    let duzenlenenSaatId = null;
+    let kayitliSaatler = [];
+
+    // Önizleme modunda (dosyaya çift tıklanarak açıldığında) örnek saatler
+    const ornekSaatler = [
+      { id: 1, saat: '08:00', etiket: 'Sabah İlacı' },
+      { id: 2, saat: '14:30', etiket: 'Öğle İlacı' },
+      { id: 3, saat: '21:00', etiket: 'Akşam İlacı' }
+    ];
+
+    window.addEventListener('DOMContentLoaded', () => {
+      kayitliAnahtariYukle();
+
+      const baslangicMetni = document.getElementById('durumYazi').innerText.trim();
+      arayuzuGuncelle(baslangicMetni === 'ON' ? 'ON' : 'OFF');
+
+      if (onizlemeModu) {
+        kayitliSaatler = [...ornekSaatler];
+        rozetAyarla('sunucuRozet', 'sunucuYazi', 'beklemede', 'Tasarım Önizleme');
+        rozetAyarla('espRozet', 'espYazi', 'cevrimici', 'ESP32 (Simülasyon)');
+        saatListesiniCiz();
+        bildirimGoster('Tasarım önizleme modundasınız. Saat ekleyip düzenleyebilir ve ON/OFF butonlarını test edebilirsiniz.', 'bilgi');
+      } else {
+        panelVerisiniGetir(false);
+        setInterval(() => {
+          if (!document.hidden && !islemSuruyor) {
+            panelVerisiniGetir(false);
+          }
+        }, 3000);
+      }
+
+      // Kalan süreyi ekranda her 10 saniyede bir canlı güncelle
+      setInterval(sonrakiSaatiHesaplaVeGoster, 10000);
+    });
+
+    function apiBasliklari() {
+      const apiKey = localStorage.getItem(ANAHTAR_STORAGE_KEY) || '';
+      const headers = { 'Content-Type': 'application/json' };
+      if (apiKey) headers['X-API-Key'] = apiKey;
+      return headers;
+    }
+
+    function kayitliAnahtariYukle() {
+      const kayitli = localStorage.getItem(ANAHTAR_STORAGE_KEY) || '';
+      document.getElementById('apiKeyInput').value = kayitli;
+      document.getElementById('anahtarEtiket').innerText = kayitli
+        ? '🔒 Erişim Anahtarı Kayıtlı'
+        : '🔓 Bulut Erişim Anahtarı (Ayarlanmadı)';
+    }
+
+    function guvenlikPanelAcKapat() {
+      const icerik = document.getElementById('guvenlikIcerik');
+      const acikMi = icerik.classList.toggle('acik');
+      document.getElementById('acKapatOk').innerText = acikMi ? '▲' : '▼';
+    }
+
+    function anahtariKaydet() {
+      const deger = document.getElementById('apiKeyInput').value.trim();
+      localStorage.setItem(ANAHTAR_STORAGE_KEY, deger);
+      kayitliAnahtariYukle();
+      document.getElementById('guvenlikIcerik').classList.remove('acik');
+      document.getElementById('acKapatOk').innerText = '▼';
+      bildirimGoster(deger ? 'Erişim anahtarı kaydedildi, doğrulanıyor...' : 'Anahtar temizlendi.', 'bilgi');
+      if (!onizlemeModu) panelVerisiniGetir(true);
+    }
+
+    function rozetAyarla(rozetId, yaziId, tip, metin) {
+      const rozet = document.getElementById(rozetId);
+      rozet.classList.remove('cevrimici', 'beklemede', 'hata');
+      if (tip) rozet.classList.add(tip);
+      document.getElementById(yaziId).innerText = metin;
+    }
+
+    function bildirimGoster(mesaj, tip) {
+      const kutu = document.getElementById('bildirimKutusu');
+      kutu.className = 'bildirim goster ' + tip;
+      kutu.innerText = mesaj;
+    }
+
+    function arayuzuGuncelle(durum) {
+      const aktifMi = (durum || 'OFF').trim().toUpperCase() === 'ON';
+      const kutu = document.getElementById('durumKutu');
+      const yazi = document.getElementById('durumYazi');
+      const aciklama = document.getElementById('durumAciklama');
+
+      yazi.innerText = aktifMi ? 'AKTİF (ON)' : 'PASİF (OFF)';
+
+      if (aktifMi) {
+        kutu.classList.add('aktif');
+        kutu.classList.remove('kapali');
+        aciklama.innerText = 'İlaç zamanı! Hatırlatma alarmı şu anda aktif.';
+      } else {
+        kutu.classList.add('kapali');
+        kutu.classList.remove('aktif');
+        aciklama.innerText = 'Şu anda aktif bir ilaç alarmı bulunmuyor.';
+      }
+
+      document.getElementById('sonGuncelleme').innerText =
+        'Son kontrol: ' + new Date().toLocaleTimeString('tr-TR');
+    }
+
+    // Saat listesini ve sonraki ilaç saatini ekrana çizer
+    function saatListesiniCiz() {
+      kayitliSaatler.sort((a, b) => a.saat.localeCompare(b.saat));
+      const kapsayici = document.getElementById('saatListesiKapsayici');
+
+      if (kayitliSaatler.length === 0) {
+        kapsayici.innerHTML = '<div class="bos-liste">Henüz kayıtlı ilaç saati bulunmuyor. Yukarıdan yeni bir saat ekleyebilirsiniz.</div>';
+        sonrakiSaatiHesaplaVeGoster();
+        return;
+      }
+
+      kapsayici.innerHTML = kayitliSaatler.map((kayit) => {
+        const guvenliEtiket = (kayit.etiket || 'İlaç Hatırlatması')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        return `
+          <div class="saat-satir">
+            <div class="saat-satir-sol">
+              <span class="liste-saat-deger">${kayit.saat}</span>
+              <span class="liste-saat-etiket">${guvenliEtiket}</span>
+            </div>
+            <div class="saat-satir-aksiyonlar">
+              <button type="button" class="kucuk-btn" onclick="saatDuzenleBaslat(${kayit.id})">Düzenle</button>
+              <button type="button" class="kucuk-btn sil" onclick="saatSil(${kayit.id})">Sil</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      sonrakiSaatiHesaplaVeGoster();
+    }
+
+    // Europe/Istanbul saat dilimine göre bir sonraki ilaç saatini ve kalan süreyi hesaplar
+    function sonrakiSaatiHesaplaVeGoster() {
+      const saatEl = document.getElementById('sonrakiSaatDeger');
+      const notEl = document.getElementById('sonrakiSaatNot');
+      const kalanEl = document.getElementById('kalanSureDeger');
+
+      if (!kayitliSaatler || kayitliSaatler.length === 0) {
+        saatEl.innerText = '--:--';
+        notEl.innerText = 'Henüz ilaç saati eklenmedi';
+        kalanEl.innerText = '--';
+        return;
+      }
+
+      // Tarayıcı hangi ülkede olursa olsun Türkiye (Europe/Istanbul) saatini al
+      const istanbulParcalar = new Intl.DateTimeFormat('tr-TR', {
+        timeZone: 'Europe/Istanbul',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      }).formatToParts(new Date());
+
+      const parcaAl = (tip) => Number(istanbulParcalar.find(p => p.type === tip)?.value || 0);
+      const simdiSaniye = parcaAl('hour') * 3600 + parcaAl('minute') * 60 + parcaAl('second');
+
+      let secilen = null;
+      let kalanSaniye = null;
+
+      for (const kayit of kayitliSaatler) {
+        const [st, dk] = kayit.saat.split(':').map(Number);
+        const hedefSaniye = st * 3600 + dk * 60;
+        if (hedefSaniye > simdiSaniye) {
+          secilen = kayit;
+          kalanSaniye = hedefSaniye - simdiSaniye;
+          break;
+        }
+      }
+
+      let yarinMi = false;
+      if (!secilen) {
+        secilen = kayitliSaatler[0];
+        const [st, dk] = secilen.saat.split(':').map(Number);
+        kalanSaniye = (24 * 3600 - simdiSaniye) + (st * 3600 + dk * 60);
+        yarinMi = true;
+      }
+
+      saatEl.innerText = secilen.saat;
+      notEl.innerText = (secilen.etiket || 'İlaç Hatırlatması') + (yarinMi ? ' (Yarın)' : ' (Bugün)');
+
+      const toplamDakika = Math.ceil(kalanSaniye / 60);
+      const saatFark = Math.floor(toplamDakika / 60);
+      const dkFark = toplamDakika % 60;
+
+      if (kalanSaniye <= 60) {
+        kalanEl.innerText = kalanSaniye + ' sn kaldı';
+      } else if (saatFark > 0) {
+        kalanEl.innerText = `${saatFark} sa ${dkFark} dk kaldı`;
+      } else {
+        kalanEl.innerText = `${dkFark} dk kaldı`;
+      }
+    }
+
+    // Bulut sunucusundan tüm panel verisini (/api/panel) çeker
+    function panelVerisiniGetir(manuelMi) {
+      if (onizlemeModu) {
+        sonrakiSaatiHesaplaVeGoster();
+        return;
+      }
+
+      fetch('/api/panel?t=' + Date.now(), {
+        method: 'GET',
+        cache: 'no-store',
+        headers: apiBasliklari()
+      })
+        .then(async (yanit) => {
+          if (yanit.status === 401 || yanit.status === 403) {
+            throw new Error('YETKISIZ');
+          }
+          if (!yanit.ok) throw new Error('HTTP_' + yanit.status);
+          return yanit.json();
+        })
+        .then((veri) => {
+          arayuzuGuncelle(veri.alarm_durumu);
+          rozetAyarla('sunucuRozet', 'sunucuYazi', 'cevrimici', 'Sunucu Çevrimiçi');
+
+          if (veri.esp32_bagli) {
+            rozetAyarla('espRozet', 'espYazi', 'cevrimici', 'ESP32 Bağlı');
+          } else if (veri.esp32_son_gorulme) {
+            rozetAyarla('espRozet', 'espYazi', 'hata', 'ESP32 Çevrimdışı');
+          } else {
+            rozetAyarla('espRozet', 'espYazi', 'beklemede', 'ESP32 Bekleniyor');
+          }
+
+          if (Array.isArray(veri.saatler)) {
+            kayitliSaatler = veri.saatler;
+            saatListesiniCiz();
+          }
+
+          if (manuelMi) {
+            bildirimGoster('Bağlantı doğrulandı, panel verileri güncellendi.', 'basari');
+          }
+        })
+        .catch((err) => {
+          if (err && err.message === 'YETKISIZ') {
+            rozetAyarla('sunucuRozet', 'sunucuYazi', 'beklemede', 'Anahtar Gerekli');
+            document.getElementById('saatListesiKapsayici').innerHTML =
+              '<div class="bos-liste">Saatleri görüntülemek için aşağıdan Bulut Erişim Anahtarını (API Key) girip Kaydet\'e basın.</div>';
+            yetkisizUyarisiAc();
+            bildirimGoster('Sunucuya ulaşıldı 🔒 Devam etmek için Bulut Erişim Anahtarını (API Key) girip Kaydet\'e basın.', 'bilgi');
+          } else {
+            rozetAyarla('sunucuRozet', 'sunucuYazi', 'hata', 'Sunucu Bağlantısı Yok');
+            if (manuelMi) {
+              bildirimGoster('Bulut sunucusuna ulaşılamadı. İnternet bağlantınızı kontrol edin.', 'hata');
+            }
+          }
+        });
+    }
+
+    // Manuel Alarm ON / OFF komutu
+    function komutGonder(yol) {
+      if (onizlemeModu) {
+        const yeni = yol === 'on' ? 'ON' : 'OFF';
+        arayuzuGuncelle(yeni);
+        bildirimGoster('Önizleme: Alarm durumu ' + yeni + ' yapıldı.', 'basari');
+        return;
+      }
+
+      const btnOn = document.getElementById('btnOn');
+      const btnOff = document.getElementById('btnOff');
+      islemSuruyor = true;
+      btnOn.disabled = true;
+      btnOff.disabled = true;
+
+      fetch('/' + yol + '?t=' + Date.now(), {
+        method: 'POST',
+        cache: 'no-store',
+        headers: apiBasliklari()
+      })
+        .then(async (yanit) => {
+          const metin = await yanit.text();
+          if (yanit.status === 401 || yanit.status === 403) {
+            yetkisizUyarisiAc();
+            throw new Error('YETKISIZ');
+          }
+          if (!yanit.ok) throw new Error('SUNUCU_HATASI');
+          return metin;
+        })
+        .then((yeniDurum) => {
+          arayuzuGuncelle(yeniDurum);
+          rozetAyarla('sunucuRozet', 'sunucuYazi', 'cevrimici', 'Sunucu Çevrimiçi');
+          bildirimGoster(
+            yeniDurum.trim() === 'ON'
+              ? 'Alarm manuel olarak başlatıldı (ON).'
+              : 'Alarm durduruldu (OFF).',
+            'basari'
+          );
+        })
+        .catch((err) => {
+          if (err.message === 'YETKISIZ') {
+            bildirimGoster('Yetkisiz işlem! Lütfen Bulut Erişim Anahtarını (API Key) girip kaydedin.', 'hata');
+          } else {
+            rozetAyarla('sunucuRozet', 'sunucuYazi', 'hata', 'Sunucu Bağlantısı Yok');
+            bildirimGoster('Sunucuya ulaşılamadı!', 'hata');
+          }
+        })
+        .finally(() => {
+          islemSuruyor = false;
+          btnOn.disabled = false;
+          btnOff.disabled = false;
+        });
+    }
+
+    // İlaç Saati Ekleme ve Güncelleme
+    function saatFormGonder() {
+      const saat = document.getElementById('saatInput').value;
+      const etiket = document.getElementById('etiketInput').value.trim() || 'İlaç Hatırlatması';
+
+      if (!saat) {
+        bildirimGoster('Lütfen geçerli bir ilaç saati seçin.', 'hata');
+        return;
+      }
+
+      if (onizlemeModu) {
+        if (duzenlenenSaatId !== null) {
+          const hedef = kayitliSaatler.find(s => s.id === duzenlenenSaatId);
+          if (hedef) {
+            hedef.saat = saat;
+            hedef.etiket = etiket;
+          }
+          bildirimGoster('Önizleme: İlaç saati güncellendi (' + saat + ').', 'basari');
+          duzenlemeyiIptalEt();
+        } else {
+          kayitliSaatler.push({ id: Date.now(), saat, etiket });
+          document.getElementById('etiketInput').value = '';
+          bildirimGoster('Önizleme: Yeni ilaç saati eklendi (' + saat + ').', 'basari');
+        }
+        saatListesiniCiz();
+        return;
+      }
+
+      const url = duzenlenenSaatId !== null ? `/api/saatler/${duzenlenenSaatId}` : '/api/saatler';
+      const metot = duzenlenenSaatId !== null ? 'PUT' : 'POST';
+
+      fetch(url, {
+        method: metot,
+        headers: apiBasliklari(),
+        body: JSON.stringify({ saat, etiket })
+      })
+        .then(async (yanit) => {
+          if (yanit.status === 401 || yanit.status === 403) {
+            yetkisizUyarisiAc();
+            throw new Error('YETKISIZ');
+          }
+          const veri = await yanit.json();
+          if (!yanit.ok) throw new Error(veri.hata || 'İşlem başarısız oldu.');
+          return veri;
+        })
+        .then(() => {
+          const mesaj = duzenlenenSaatId !== null
+            ? `İlaç saati ${saat} olarak güncellendi.`
+            : `Yeni ilaç saati (${saat}) buluta kaydedildi.`;
+          duzenlemeyiIptalEt();
+          document.getElementById('etiketInput').value = '';
+          bildirimGoster(mesaj, 'basari');
+          panelVerisiniGetir(false);
+        })
+        .catch((err) => {
+          if (err.message === 'YETKISIZ') {
+            bildirimGoster('Saat kaydetmek için lütfen Bulut Erişim Anahtarını (API Key) girin.', 'hata');
+          } else {
+            bildirimGoster(err.message || 'Saat kaydedilirken hata oluştu.', 'hata');
+          }
+        });
+    }
+
+    function saatDuzenleBaslat(id) {
+      const kayit = kayitliSaatler.find(s => s.id === id);
+      if (!kayit) return;
+      duzenlenenSaatId = id;
+      document.getElementById('saatInput').value = kayit.saat;
+      document.getElementById('etiketInput').value = kayit.etiket || '';
+      document.getElementById('saatKaydetBtn').innerText = '✓ Saati Güncelle';
+      document.getElementById('duzenlemeIptalBtn').classList.add('goster');
+      document.getElementById('saatInput').focus();
+    }
+
+    function duzenlemeyiIptalEt() {
+      duzenlenenSaatId = null;
+      document.getElementById('saatKaydetBtn').innerText = '+ İlaç Saati Ekle';
+      document.getElementById('duzenlemeIptalBtn').classList.remove('goster');
+      document.getElementById('etiketInput').value = '';
+    }
+
+    function saatSil(id) {
+      if (onizlemeModu) {
+        kayitliSaatler = kayitliSaatler.filter(s => s.id !== id);
+        if (duzenlenenSaatId === id) duzenlemeyiIptalEt();
+        saatListesiniCiz();
+        bildirimGoster('Önizleme: İlaç saati silindi.', 'basari');
+        return;
+      }
+
+      fetch(`/api/saatler/${id}`, {
+        method: 'DELETE',
+        headers: apiBasliklari()
+      })
+        .then(async (yanit) => {
+          if (yanit.status === 401 || yanit.status === 403) {
+            yetkisizUyarisiAc();
+            throw new Error('YETKISIZ');
+          }
+          if (!yanit.ok) throw new Error('SILME_HATASI');
+          return yanit.json();
+        })
+        .then(() => {
+          if (duzenlenenSaatId === id) duzenlemeyiIptalEt();
+          bildirimGoster('İlaç saati buluttan silindi.', 'basari');
+          panelVerisiniGetir(false);
+        })
+        .catch((err) => {
+          if (err.message === 'YETKISIZ') {
+            bildirimGoster('Silmek için doğru Bulut Erişim Anahtarını (API Key) girin.', 'hata');
+          } else {
+            bildirimGoster('Saat silinirken bir hata oluştu.', 'hata');
+          }
+        });
+    }
+
+    function yetkisizUyarisiAc() {
+      document.getElementById('guvenlikIcerik').classList.add('acik');
+      document.getElementById('acKapatOk').innerText = '▲';
+    }
+  </script>
+</body>
+</html>

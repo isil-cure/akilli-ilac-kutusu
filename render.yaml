@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: akilli-ilac-kutusu
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: API_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false

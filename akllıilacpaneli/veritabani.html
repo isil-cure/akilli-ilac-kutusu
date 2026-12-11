@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Canlı Veritabanı Tabloları – Akıllı İlaç Kutusu</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --kart: #ffffff;
+      --metin: #0f172a;
+      --ikincil: #64748b;
+      --kenar: #e2e8f0;
+      --mavi: #2563eb;
+      --yesil-bg: #dcfce7;
+      --yesil-yazi: #166534;
+      --kirmizi-bg: #fee2e2;
+      --kirmizi-yazi: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      margin: 0;
+      padding: 24px 16px;
+      background: var(--bg);
+      color: var(--metin);
+    }
+
+    .kapsayici {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .ust-kart {
+      background: var(--kart);
+      border-radius: 18px;
+      padding: 18px 22px;
+      border: 1px solid var(--kenar);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    .ust-sol h1 {
+      margin: 0 0 4px 0;
+      font-size: 20px;
+    }
+
+    .ust-sol p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ikincil);
+    }
+
+    .aksiyonlar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--kenar);
+      background: #ffffff;
+      color: var(--metin);
+    }
+
+    .btn.mavi {
+      background: var(--mavi);
+      border-color: var(--mavi);
+      color: #ffffff;
+    }
+
+    .anahtar-bar {
+      display: none;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 14px;
+      padding: 14px 18px;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .anahtar-bar.goster { display: flex; }
+
+    .anahtar-bar input {
+      padding: 8px 12px;
+      font-size: 15px;
+      border: 1px solid #93c5fd;
+      border-radius: 8px;
+      min-width: 220px;
+    }
+
+    .tablo-kart {
+      background: var(--kart);
+      border-radius: 18px;
+      padding: 18px 22px;
+      border: 1px solid var(--kenar);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    .tablo-baslik {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .tablo-baslik h2 {
+      margin: 0;
+      font-size: 16px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .sayac-etiket {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ikincil);
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .tablo-sarmal {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      text-align: left;
+    }
+
+    th {
+      background: #f8fafc;
+      color: var(--ikincil);
+      font-weight: 700;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--kenar);
+      white-space: nowrap;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--kenar);
+      white-space: nowrap;
+    }
+
+    .etiket {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .etiket.on { background: var(--kirmizi-bg); color: var(--kirmizi-yazi); }
+    .etiket.off { background: #e2e8f0; color: #334155; }
+    .etiket.aktif { background: var(--yesil-bg); color: var(--yesil-yazi); }
+
+    .bos {
+      text-align: center;
+      color: var(--ikincil);
+      padding: 20px;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="kapsayici">
+    <div class="ust-kart">
+      <div class="ust-sol">
+        <h1>🗄️ Canlı Veritabanı Görüntüleyici</h1>
+        <p id="vtBilgi">Veritabanı bağlantısı kontrol ediliyor...</p>
+      </div>
+      <div class="aksiyonlar">
+        <a href="/" class="btn">← Kontrol Paneline Dön</a>
+        <button type="button" class="btn mavi" onclick="tabloyuGetir()">↻ Şimdi Yenile</button>
+      </div>
+    </div>
+
+    <div id="anahtarBar" class="anahtar-bar">
+      <span style="font-size:13.5px; font-weight:600; color:#1e40af;">🔒 Erişim Anahtarı (API Key):</span>
+      <input id="apiInput" type="password" placeholder="Örn: ilac2026">
+      <button type="button" class="btn mavi" onclick="anahtarKaydet()">Doğrula ve Aç</button>
+    </div>
+
+    <!-- Tablo 1: sistem_durumu -->
+    <div class="tablo-kart">
+      <div class="tablo-baslik">
+        <h2>📋 sistem_durumu</h2>
+        <span class="sayac-etiket">Anlık Alarm & ESP32 Durumu</span>
+      </div>
+      <div class="tablo-sarmal">
+        <table>
+          <thead>
+            <tr>
+              <th>id</th>
+              <th>alarm_durumu</th>
+              <th>son_degisim</th>
+              <th>tetikleme_kaynagi</th>
+              <th>esp32_son_gorulme</th>
+            </tr>
+          </thead>
+          <tbody id="sistemGovde">
+            <tr><td colspan="5" class="bos">Yükleniyor...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tablo 2: ilac_saatleri -->
+    <div class="tablo-kart">
+      <div class="tablo-baslik">
+        <h2>⏰ ilac_saatleri</h2>
+        <span id="saatAdet" class="sayac-etiket">0 kayıt</span>
+      </div>
+      <div class="tablo-sarmal">
+        <table>
+          <thead>
+            <tr>
+              <th>id</th>
+              <th>saat</th>
+              <th>etiket</th>
+              <th>aktif</th>
+              <th>son_tetiklenme_tarihi</th>
+              <th>olusturulma_zamani</th>
+            </tr>
+          </thead>
+          <tbody id="saatlerGovde">
+            <tr><td colspan="6" class="bos">Yükleniyor...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ANAHTAR_STORAGE_KEY = 'akilli_ilac_api_key';
+
+    function anahtarKaydet() {
+      const val = document.getElementById('apiInput').value.trim();
+      localStorage.setItem(ANAHTAR_STORAGE_KEY, val);
+      tabloyuGetir();
+    }
+
+    function tabloyuGetir() {
+      const apiKey = localStorage.getItem(ANAHTAR_STORAGE_KEY) || '';
+      fetch('/api/veritabani?t=' + Date.now(), {
+        cache: 'no-store',
+        headers: apiKey ? { 'X-API-Key': apiKey } : {}
+      })
+        .then(async (r) => {
+          if (r.status === 401 || r.status === 403) throw new Error('YETKISIZ');
+          if (!r.ok) throw new Error('HATA');
+          return r.json();
+        })
+        .then((veri) => {
+          document.getElementById('anahtarBar').classList.remove('goster');
+          document.getElementById('vtBilgi').innerText =
+            `Motor: ${veri.veritabani_tipi} • Son yenileme: ${veri.istanbul_saati} (Otomatik 3 sn'de bir güncellenir)`;
+
+          const s = veri.sistem_durumu;
+          const espMetin = s.esp32_son_gorulme
+            ? new Date(s.esp32_son_gorulme * 1000).toLocaleTimeString('tr-TR')
+            : 'NULL (Henüz bağlanmadı)';
+          const sinif = s.alarm_durumu === 'ON' ? 'on' : 'off';
+
+          document.getElementById('sistemGovde').innerHTML = `
+            <tr>
+              <td>1</td>
+              <td><span class="etiket ${sinif}">${s.alarm_durumu}</span></td>
+              <td>${s.son_degisim || '-'}</td>
+              <td>${s.tetikleme_kaynagi || '-'}</td>
+              <td>${espMetin}</td>
+            </tr>
+          `;
+
+          const liste = veri.ilac_saatleri || [];
+          document.getElementById('saatAdet').innerText = liste.length + ' kayıt';
+
+          if (liste.length === 0) {
+            document.getElementById('saatlerGovde').innerHTML =
+              '<tr><td colspan="6" class="bos">Tablo şu an boş. Kontrol panelinden ilaç saati eklediğinizde anında buraya düşer.</td></tr>';
+          } else {
+            document.getElementById('saatlerGovde').innerHTML = liste.map((k) => `
+              <tr>
+                <td><strong>${k.id}</strong></td>
+                <td><strong>${k.saat}</strong></td>
+                <td>${(k.etiket || '').replace(/</g, '&lt;')}</td>
+                <td><span class="etiket aktif">${k.aktif ? '1 (Aktif)' : '0 (Pasif)'}</span></td>
+                <td>${k.son_tetiklenme_tarihi || '<em>Henüz tetiklenmedi</em>'}</td>
+                <td>${k.olusturulma_zamani || '-'}</td>
+              </tr>
+            `).join('');
+          }
+        })
+        .catch((err) => {
+          if (err.message === 'YETKISIZ') {
+            document.getElementById('anahtarBar').classList.add('goster');
+            document.getElementById('vtBilgi').innerText = 'Tabloları görüntülemek için erişim anahtarını girin.';
+          } else {
+            document.getElementById('vtBilgi').innerText = 'Sunucuya bağlanılamadı.';
+          }
+        });
+    }
+
+    tabloyuGetir();
+    setInterval(() => {
+      if (!document.hidden) tabloyuGetir();
+    }, 3000);
+  </script>
+</body>
+</html>
