@@ -6,3 +6,5 @@ venv/
 *.db
 *.sqlite3
 .DS_Store
+esp32_bulut_istemci/
+

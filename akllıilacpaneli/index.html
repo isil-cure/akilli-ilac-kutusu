@@ -702,6 +702,7 @@
     let islemSuruyor = false;
     let duzenlenenSaatId = null;
     let kayitliSaatler = [];
+    let sonSunucuAlarmDurumu = null;
 
     // Önizleme modunda (dosyaya çift tıklanarak açıldığında) örnek saatler
     const ornekSaatler = [
@@ -916,7 +917,19 @@
           return yanit.json();
         })
         .then((veri) => {
-          arayuzuGuncelle(veri.alarm_durumu);
+          const yeniAlarm = (veri.alarm_durumu || 'OFF').trim().toUpperCase();
+          if (sonSunucuAlarmDurumu === 'ON' && yeniAlarm === 'OFF') {
+            if (veri.tetikleme_kaynagi === 'esp32_buton') {
+              bildirimGoster('Fiziksel buton bırakıldı — İlaç onaylandı ve alarm kapatıldı (OFF).', 'basari');
+            } else {
+              bildirimGoster('Alarm durduruldu (OFF).', 'basari');
+            }
+          } else if (sonSunucuAlarmDurumu === 'OFF' && yeniAlarm === 'ON' && veri.tetikleme_kaynagi === 'otomatik') {
+            bildirimGoster('İlaç saati geldi! Otomatik alarm başlatıldı (ON).', 'hata');
+          }
+          sonSunucuAlarmDurumu = yeniAlarm;
+
+          arayuzuGuncelle(yeniAlarm);
           rozetAyarla('sunucuRozet', 'sunucuYazi', 'cevrimici', 'Sunucu Çevrimiçi');
 
           if (veri.esp32_bagli) {
@@ -982,7 +995,9 @@
           return metin;
         })
         .then((yeniDurum) => {
-          arayuzuGuncelle(yeniDurum);
+          const temiz = yeniDurum.trim().toUpperCase();
+          sonSunucuAlarmDurumu = temiz;
+          arayuzuGuncelle(temiz);
           rozetAyarla('sunucuRozet', 'sunucuYazi', 'cevrimici', 'Sunucu Çevrimiçi');
           bildirimGoster(
             yeniDurum.trim() === 'ON'

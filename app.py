@@ -223,12 +223,14 @@ class IlacBulutSunucusu(BaseHTTPRequestHandler):  # pylint: disable=invalid-name
         self.json_yanit_ver({"hata": "Sayfa veya API ucu bulunamadı."}, 404)
 
     def do_POST(self):
-        """Manuel ON/OFF ve yeni ilaç saati ekleme isteklerini işler."""
+        """Manuel ON/OFF, ESP32 fiziksel buton OFF ve ilaç saati eklemeyi işler."""
         if not self._api_anahtari_dogrula():
             self.yetkisiz_yanit_ver()
             return
 
-        yol = urlparse(self.path).path
+        ayristirilmis = urlparse(self.path)
+        yol = ayristirilmis.path
+        sorgu = parse_qs(ayristirilmis.query)
 
         if yol == "/on":
             yeni = db.alarm_durumu_ayarla("ON", kaynak="manuel")
@@ -237,8 +239,18 @@ class IlacBulutSunucusu(BaseHTTPRequestHandler):  # pylint: disable=invalid-name
             return
 
         if yol == "/off":
-            yeni = db.alarm_durumu_ayarla("OFF", kaynak="manuel")
-            print(">>> [SAFARI PANEL] KOMUT GELDI: ALARM OFF")
+            cihaz_tipi = (
+                sorgu.get("cihaz", [""])[0] or self.headers.get("X-Device", "")
+            ).strip().lower()
+            # O anki dakikada ilaç saati varsa günlük kilidi önce işle, sonra OFF yap
+            otomatik_alarm_kontrol_et(db)
+            if cihaz_tipi == "esp32":
+                db.esp32_goruldu_guncelle()
+                yeni = db.alarm_durumu_ayarla("OFF", kaynak="esp32_buton")
+                print(">>> [ESP32 FIZIKSEL BUTON] BUTON BIRAKILDI -> ALARM OFF")
+            else:
+                yeni = db.alarm_durumu_ayarla("OFF", kaynak="manuel")
+                print(">>> [SAFARI PANEL] KOMUT GELDI: ALARM OFF")
             self.yanit_ver(yeni, "text/plain", 200)
             return
 
