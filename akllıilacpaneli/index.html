@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="İlaç Kutusu">
@@ -699,6 +700,25 @@
   <script>
     const ANAHTAR_STORAGE_KEY = 'akilli_ilac_api_key';
     const onizlemeModu = window.location.protocol === 'file:';
+    let bellekApiKey = '';
+
+    // Android uygulama içi tarayıcılarda (WhatsApp/Instagram WebView) localStorage kısıtlıysa çökmesini önler
+    function anahtarOku() {
+      try {
+        return window.localStorage.getItem(ANAHTAR_STORAGE_KEY) || bellekApiKey || '';
+      } catch (e) {
+        return bellekApiKey || '';
+      }
+    }
+
+    function anahtarYaz(deger) {
+      bellekApiKey = deger;
+      try {
+        window.localStorage.setItem(ANAHTAR_STORAGE_KEY, deger);
+      } catch (e) {
+        // Kısıtlı WebView ise bellekApiKey üzerinden oturum boyunca çalışmaya devam eder
+      }
+    }
     let islemSuruyor = false;
     let panelSorgusuSuruyor = false;
     let sonSorguSiraNo = 0;
@@ -747,14 +767,14 @@
     });
 
     function apiBasliklari() {
-      const apiKey = localStorage.getItem(ANAHTAR_STORAGE_KEY) || '';
+      const apiKey = anahtarOku();
       const headers = { 'Content-Type': 'application/json' };
       if (apiKey) headers['X-API-Key'] = apiKey;
       return headers;
     }
 
     function kayitliAnahtariYukle() {
-      const kayitli = localStorage.getItem(ANAHTAR_STORAGE_KEY) || '';
+      const kayitli = anahtarOku();
       document.getElementById('apiKeyInput').value = kayitli;
       document.getElementById('anahtarEtiket').innerText = kayitli
         ? '🔒 Erişim Anahtarı Kayıtlı'
@@ -769,7 +789,7 @@
 
     function anahtariKaydet() {
       const deger = document.getElementById('apiKeyInput').value.trim();
-      localStorage.setItem(ANAHTAR_STORAGE_KEY, deger);
+      anahtarYaz(deger);
       kayitliAnahtariYukle();
       document.getElementById('guvenlikIcerik').classList.remove('acik');
       document.getElementById('acKapatOk').innerText = '▼';
@@ -858,17 +878,26 @@
         return;
       }
 
-      // Tarayıcı hangi ülkede olursa olsun Türkiye (Europe/Istanbul) saatini al
-      const istanbulParcalar = new Intl.DateTimeFormat('tr-TR', {
-        timeZone: 'Europe/Istanbul',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false
-      }).formatToParts(new Date());
+      // Tüm Android ve iOS sürümleriyle uyumlu Türkiye (Europe/Istanbul) saati hesaplama
+      let simdiSaniye = 0;
+      try {
+        const istanbulParcalar = new Intl.DateTimeFormat('tr-TR', {
+          timeZone: 'Europe/Istanbul',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hourCycle: 'h23'
+        }).formatToParts(new Date());
 
-      const parcaAl = (tip) => Number(istanbulParcalar.find(p => p.type === tip)?.value || 0);
-      const simdiSaniye = parcaAl('hour') * 3600 + parcaAl('minute') * 60 + parcaAl('second');
+        const parcaAl = function (tip) {
+          const bulunan = istanbulParcalar.find(function (p) { return p.type === tip; });
+          return bulunan ? (Number(bulunan.value) % 24) : 0;
+        };
+        simdiSaniye = parcaAl('hour') * 3600 + parcaAl('minute') * 60 + parcaAl('second');
+      } catch (e) {
+        const yerel = new Date();
+        simdiSaniye = yerel.getHours() * 3600 + yerel.getMinutes() * 60 + yerel.getSeconds();
+      }
 
       let secilen = null;
       let kalanSaniye = null;
