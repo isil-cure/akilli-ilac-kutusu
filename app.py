@@ -5,9 +5,14 @@ import json
 import os
 import re
 import socket
+import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
+
+# Render bulut loglarının anında görünmesi için satır tamponlamayı aç
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(line_buffering=True)
 
 from database import VeritabaniYoneticisi
 from scheduler import (
@@ -74,6 +79,12 @@ class IlacBulutSunucusu(BaseHTTPRequestHandler):  # pylint: disable=invalid-name
             gelen_anahtar.encode("utf-8"),
             API_KEY.encode("utf-8"),
         )
+
+    def _govdeyi_tuket(self):
+        """Gelen POST gövdesini okuyup boşaltarak HTTP bağlantısını temiz tutar."""
+        uzunluk = int(self.headers.get("Content-Length", "0") or "0")
+        if 0 < uzunluk <= 16 * 1024:
+            _ = self.rfile.read(uzunluk)
 
     def _istek_govdesi_json_oku(self) -> dict:
         """POST / PUT isteklerindeki JSON verisini güvenli boyutta okur."""
@@ -233,12 +244,14 @@ class IlacBulutSunucusu(BaseHTTPRequestHandler):  # pylint: disable=invalid-name
         sorgu = parse_qs(ayristirilmis.query)
 
         if yol == "/on":
+            self._govdeyi_tuket()
             yeni = db.alarm_durumu_ayarla("ON", kaynak="manuel")
             print(">>> [SAFARI PANEL] KOMUT GELDI: ALARM ON")
             self.yanit_ver(yeni, "text/plain", 200)
             return
 
         if yol == "/off":
+            self._govdeyi_tuket()
             cihaz_tipi = (
                 sorgu.get("cihaz", [""])[0] or self.headers.get("X-Device", "")
             ).strip().lower()

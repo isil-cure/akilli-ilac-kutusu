@@ -700,6 +700,9 @@
     const ANAHTAR_STORAGE_KEY = 'akilli_ilac_api_key';
     const onizlemeModu = window.location.protocol === 'file:';
     let islemSuruyor = false;
+    let panelSorgusuSuruyor = false;
+    let sonSorguSiraNo = 0;
+    let sonUygulananSiraNo = 0;
     let duzenlenenSaatId = null;
     let kayitliSaatler = [];
     let sonSunucuAlarmDurumu = null;
@@ -725,11 +728,18 @@
         bildirimGoster('Tasarım önizleme modundasınız. Saat ekleyip düzenleyebilir ve ON/OFF butonlarını test edebilirsiniz.', 'bilgi');
       } else {
         panelVerisiniGetir(false);
+        // Her 2 saniyede bir gerçek sunucu durumunu sorgula (ESP32 OFF yaptığında otomatik yakalar)
         setInterval(() => {
           if (!document.hidden && !islemSuruyor) {
             panelVerisiniGetir(false);
           }
-        }, 3000);
+        }, 2000);
+        // Safari sekmesi tekrar öne geldiğinde anında sorgula
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && !islemSuruyor) {
+            panelVerisiniGetir(false);
+          }
+        });
       }
 
       // Kalan süreyi ekranda her 10 saniyede bir canlı güncelle
@@ -903,6 +913,12 @@
         sonrakiSaatiHesaplaVeGoster();
         return;
       }
+      if (panelSorgusuSuruyor && !manuelMi) {
+        return;
+      }
+
+      panelSorgusuSuruyor = true;
+      const buSorguNo = ++sonSorguSiraNo;
 
       fetch('/api/panel?t=' + Date.now(), {
         method: 'GET',
@@ -917,6 +933,12 @@
           return yanit.json();
         })
         .then((veri) => {
+          // Daha yeni bir yanıt zaten işlendiyse gecikmiş eski ağ paketini yoksay
+          if (buSorguNo < sonUygulananSiraNo || islemSuruyor) {
+            return;
+          }
+          sonUygulananSiraNo = buSorguNo;
+
           const yeniAlarm = (veri.alarm_durumu || 'OFF').trim().toUpperCase();
           if (sonSunucuAlarmDurumu === 'ON' && yeniAlarm === 'OFF') {
             if (veri.tetikleme_kaynagi === 'esp32_buton') {
@@ -962,6 +984,9 @@
               bildirimGoster('Bulut sunucusuna ulaşılamadı. İnternet bağlantınızı kontrol edin.', 'hata');
             }
           }
+        })
+        .finally(() => {
+          panelSorgusuSuruyor = false;
         });
     }
 
